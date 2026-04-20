@@ -1,10 +1,14 @@
 import os
-from openai import OpenAI
-from dotenv import load_dotenv
+import sys
 from pathlib import Path
+from openai import OpenAI
 
-# Load OpenAI API key
-load_dotenv()
+_ROOT = Path(__file__).resolve().parent.parent.parent
+if str(_ROOT) not in sys.path:
+    sys.path.insert(0, str(_ROOT))
+from src.config import load_dotenv_chain
+
+load_dotenv_chain()
 client = OpenAI(api_key=os.getenv("OPENAI_API_KEY"))
 
 # Define directories

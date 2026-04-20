@@ -8,8 +8,37 @@ from typing import Optional
 import os
 from dotenv import load_dotenv
 
-# Load environment variables
-load_dotenv()
+_dotenv_loaded = False
+
+
+def load_dotenv_chain() -> None:
+    """
+    Load .env files from the project root and ancestor directories (e.g. Documents/Coding/.env).
+    Outer files load first; inner files override so a repo-local .env wins over a shared one.
+    Set DOTENV_PATH to load an extra file last (highest precedence).
+    """
+    global _dotenv_loaded
+    if _dotenv_loaded:
+        return
+    project_root = Path(__file__).resolve().parent.parent
+    chain: list[Path] = []
+    for d in [project_root, *project_root.parents]:
+        f = (d / ".env").resolve()
+        if f.is_file():
+            chain.append(f)
+    for path in reversed(chain):
+        load_dotenv(path, override=True)
+    extra = os.environ.get("DOTENV_PATH")
+    if extra:
+        p = Path(extra).expanduser().resolve()
+        if p.is_file():
+            load_dotenv(p, override=True)
+    if not chain and not (extra and Path(extra).expanduser().is_file()):
+        load_dotenv()
+    _dotenv_loaded = True
+
+
+load_dotenv_chain()
 
 
 @dataclass

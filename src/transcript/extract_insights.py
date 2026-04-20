@@ -1,11 +1,15 @@
 import os
+import sys
 import json
 from pathlib import Path
 from openai import OpenAI
-from dotenv import load_dotenv
 
-# Load environment variables from .env file
-load_dotenv()
+_ROOT = Path(__file__).resolve().parent.parent.parent
+if str(_ROOT) not in sys.path:
+    sys.path.insert(0, str(_ROOT))
+from src.config import load_dotenv_chain
+
+load_dotenv_chain()
 
 # Create OpenAI client using the loaded API key
 client = OpenAI(api_key=os.getenv("OPENAI_API_KEY"))

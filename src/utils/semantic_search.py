@@ -10,9 +10,9 @@ import traceback
 from pathlib import Path
 from typing import List, Dict, Tuple, Optional
 from openai import OpenAI
-from dotenv import load_dotenv
+from src.config import load_dotenv_chain
 
-load_dotenv()
+load_dotenv_chain()
 
 # #region agent log
 def _debug_log(hypothesis_id: str, location: str, message: str, data: dict):

@@ -1,13 +1,16 @@
 import os
+import sys
 import json
 import time
 import requests
 from pathlib import Path
-from dotenv import load_dotenv
 
-# === Load API key from .env ===
-env_path = Path("/Users/garcia/Documents/Coding/code4AI-governance/Projects/yc-insight-extractor/src/transcript/.env")
-load_dotenv(dotenv_path=env_path)
+_ROOT = Path(__file__).resolve().parent.parent.parent
+if str(_ROOT) not in sys.path:
+    sys.path.insert(0, str(_ROOT))
+from src.config import load_dotenv_chain
+
+load_dotenv_chain()
 GOOGLE_API_KEY = os.getenv("GOOGLE_API_KEY")
 assert GOOGLE_API_KEY, "❌ GOOGLE_API_KEY not found in .env"
 
