@@ -1,7 +1,7 @@
-# Improvements & Extensions for YC Insight Extractor
+# Improvements & Extensions for Sermon Insight Extractor
 
 ## 🎯 Overview
-This document outlines improvements and extensions to enhance the YC Insight Extractor project's functionality, maintainability, and scalability.
+This document outlines improvements and extensions to enhance the Sermon Insight Extractor project's functionality, maintainability, and scalability.
 
 ---
 
@@ -287,7 +287,7 @@ async def search_insights(query: str):
 ### 4. **Automated Updates**
 
 #### A. Watch Mode
-- Monitor YC channel for new videos
+- Monitor the publishing channel for new sermon videos
 - Automatically process new uploads
 - Send notifications on completion
 
@@ -457,7 +457,7 @@ import click
 
 @click.group()
 def cli():
-    """YC Insight Extractor CLI"""
+    """Sermon Insight Extractor CLI"""
     pass
 
 @cli.command()

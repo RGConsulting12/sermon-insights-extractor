@@ -3,19 +3,24 @@
         <div class="flex items-center">
             <span class="text-lg mr-2">📄</span>
             <div>
+                {% if row.title %}
+                <div class="text-sm font-semibold text-gray-900 leading-snug pr-2">
+                    {{ row.title }}
+                </div>
+                {% endif %}
                 <div class="text-sm font-medium text-gray-900">
                     <a 
-                        href="/video/{{ video_id }}"
+                        href="/video/{{ row.video_id }}"
                         class="text-blue-600 hover:text-blue-800"
-                        hx-get="/video/{{ video_id }}"
+                        hx-get="/video/{{ row.video_id }}"
                         hx-target="body"
                         hx-push-url="true"
                     >
-                        {{ video_id }}
+                        {{ row.video_id }}
                     </a>
                 </div>
                 <div class="text-xs text-gray-500 font-mono">
-                    {{ filename }}
+                    {{ row.filename }}
                 </div>
             </div>
         </div>
@@ -23,18 +28,18 @@
     <td class="px-6 py-4 whitespace-nowrap">
         <div class="text-sm text-gray-900">
             <span class="inline-flex items-center px-2 py-1 rounded-md bg-blue-100 text-blue-800 text-xs font-medium mr-1">
-                💡 {{ insights_count }}
+                💡 {{ row.insights_count }}
             </span>
             <span class="inline-flex items-center px-2 py-1 rounded-md bg-yellow-100 text-yellow-800 text-xs font-medium">
-                ⭐ {{ nuggets_count }}
+                ⭐ {{ row.nuggets_count }}
             </span>
         </div>
     </td>
     <td class="px-6 py-4 whitespace-nowrap">
         <div class="flex flex-col gap-1">
-            {% if has_transcript %}
+            {% if row.has_transcript %}
             <span class="inline-flex items-center px-2 py-1 rounded-md bg-green-100 text-green-800 text-xs font-medium">
-                📝 Transcript ({{ "%.1f"|format(transcript_size / 1024) }} KB)
+                📝 Transcript ({{ "%.1f"|format(row.transcript_size / 1024) }} KB)
             </span>
             {% else %}
             <span class="inline-flex items-center px-2 py-1 rounded-md bg-gray-100 text-gray-500 text-xs font-medium">
@@ -42,9 +47,9 @@
             </span>
             {% endif %}
             
-            {% if has_audio %}
+            {% if row.has_audio %}
             <span class="inline-flex items-center px-2 py-1 rounded-md bg-purple-100 text-purple-800 text-xs font-medium">
-                🔊 Audio ({{ "%.1f"|format(audio_size / 1024 / 1024) }} MB)
+                🔊 Audio ({{ "%.1f"|format(row.audio_size / 1024 / 1024) }} MB)
             </span>
             {% else %}
             <span class="inline-flex items-center px-2 py-1 rounded-md bg-gray-100 text-gray-500 text-xs font-medium">
@@ -52,21 +57,26 @@
             </span>
             {% endif %}
             
-            {% if has_chunks %}
+            {% if row.has_chunks %}
             <span class="inline-flex items-center px-2 py-1 rounded-md bg-indigo-100 text-indigo-800 text-xs font-medium">
-                ✂️ {{ chunk_count }} chunks
+                ✂️ {{ row.chunk_count }} chunks
             </span>
             {% else %}
             <span class="inline-flex items-center px-2 py-1 rounded-md bg-gray-100 text-gray-500 text-xs font-medium">
                 ✂️ No chunks
             </span>
             {% endif %}
+            {% if row.has_chunk_transcripts %}
+            <span class="inline-flex items-center px-2 py-1 rounded-md bg-teal-100 text-teal-800 text-xs font-medium">
+                📎 Chunk transcripts on disk
+            </span>
+            {% endif %}
             
-            {% if has_embeddings %}
+            {% if row.has_embeddings %}
             <span class="inline-flex items-center px-2 py-1 rounded-md bg-green-100 text-green-800 text-xs font-medium">
                 🧠 Embeddings Available
             </span>
-            {% elif has_transcript %}
+            {% elif row.has_transcript %}
             <span class="inline-flex items-center px-2 py-1 rounded-md bg-yellow-100 text-yellow-800 text-xs font-medium">
                 🧠 Embeddings Not Generated
             </span>
@@ -78,52 +88,62 @@
         </div>
     </td>
     <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-        {{ "%.1f"|format(size / 1024) }} KB
+        {{ "%.1f"|format(row.size / 1024) }} KB
     </td>
     <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-        {{ modified }}
+        {{ row.modified }}
     </td>
     <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
         <div class="flex flex-col gap-2">
             <a 
-                href="/video/{{ video_id }}"
+                href="/video/{{ row.video_id }}"
                 class="text-blue-600 hover:text-blue-900"
-                hx-get="/video/{{ video_id }}"
+                hx-get="/video/{{ row.video_id }}"
                 hx-target="body"
                 hx-push-url="true"
             >
                 View Video →
             </a>
             <a 
-                href="/insight-file/{{ video_id }}"
+                href="/insight-file/{{ row.video_id }}"
                 class="text-green-600 hover:text-green-900 text-xs"
                 target="_blank"
             >
                 📄 View JSON
             </a>
             <a 
-                href="/api/insight-file/{{ video_id }}"
+                href="/api/insight-file/{{ row.video_id }}"
                 class="text-purple-600 hover:text-purple-900 text-xs"
-                download="{{ filename }}"
+                download="{{ row.filename }}"
             >
                 ⬇️ Download
             </a>
-            {% if has_transcript and not has_embeddings %}
+            {% if row.has_transcript and not row.has_embeddings %}
             <button 
                 class="text-yellow-600 hover:text-yellow-900 text-xs text-left"
                 hx-post="/api/embeddings/generate"
-                hx-vals='{"video_id": "{{ video_id }}"}'
+                hx-vals='{"video_id": "{{ row.video_id }}"}'
                 hx-target="closest tr"
                 hx-swap="outerHTML"
-                hx-indicator="#loading-{{ video_id }}"
-                id="generate-embeddings-{{ video_id }}"
+                hx-indicator="#loading-{{ row.video_id }}"
+                id="generate-embeddings-{{ row.video_id }}"
             >
                 🧠 Generate Embeddings
             </button>
-            <div id="loading-{{ video_id }}" class="htmx-indicator text-xs text-gray-500">
+            <div id="loading-{{ row.video_id }}" class="htmx-indicator text-xs text-gray-500">
                 Generating...
             </div>
             {% endif %}
+            {% set video_id = row.video_id %}
+            {% set has_audio = row.has_audio %}
+            {% set has_chunks = row.has_chunks %}
+            {% set has_chunk_transcripts = row.has_chunk_transcripts %}
+            {% set has_transcript = row.has_transcript %}
+            {% set has_insights = row.has_insights %}
+            {% set has_metadata = row.has_metadata %}
+            {% set has_embeddings = row.has_embeddings %}
+            {% set row_source = row.row_source %}
+            {% include 'partials/artifact_delete_hx.html' %}
         </div>
     </td>
 </tr>

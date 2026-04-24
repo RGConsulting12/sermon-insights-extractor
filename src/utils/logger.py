@@ -1,5 +1,5 @@
 """
-Structured logging utilities for YC Insight Extractor
+Structured logging utilities for Sermon Insight Extractor
 """
 import logging
 import sys

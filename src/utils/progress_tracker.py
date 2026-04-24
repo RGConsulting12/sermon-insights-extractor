@@ -4,9 +4,12 @@ Tracks detailed progress for each video and stage
 """
 import json
 import time
+import traceback
 from pathlib import Path
 from typing import Dict, Optional
 from datetime import datetime
+
+from src.config import write_agent_debug_log
 
 
 class ProgressTracker:
@@ -54,29 +57,19 @@ class ProgressTracker:
     def _save(self):
         """Save progress to file"""
         # #region agent log
-        try:
-            with open('/Users/garcia/Documents/Coding/code4AI-governance/Projects/yc-insight-extractor/.cursor/debug.log', 'a') as f:
-                import json as json_module
-                f.write(json_module.dumps({"sessionId":"debug-session","runId":"run1","hypothesisId":"C","location":"progress_tracker.py:56","message":"_save() called","data":{"progress_file":str(self.progress_file),"file_exists":self.progress_file.exists(),"videos_count":len(self._progress.get('videos',{}))},"timestamp":int(datetime.now().timestamp()*1000)}) + '\n')
-        except:
-            pass
+        write_agent_debug_log({"sessionId":"debug-session","runId":"run1","hypothesisId":"C","location":"progress_tracker.py:56","message":"_save() called","data":{"progress_file":str(self.progress_file),"file_exists":self.progress_file.exists(),"videos_count":len(self._progress.get('videos',{}))},"timestamp":int(datetime.now().timestamp()*1000)})
         # #endregion
         self._progress['last_updated'] = datetime.now().isoformat()
         try:
             with open(self.progress_file, 'w', encoding='utf-8') as f:
                 json.dump(self._progress, f, indent=2, ensure_ascii=False)
             # #region agent log
-            with open('/Users/garcia/Documents/Coding/code4AI-governance/Projects/yc-insight-extractor/.cursor/debug.log', 'a') as f:
-                import json as json_module
-                file_stat = self.progress_file.stat()
-                f.write(json_module.dumps({"sessionId":"debug-session","runId":"run1","hypothesisId":"C","location":"progress_tracker.py:60","message":"_save() completed","data":{"progress_file":str(self.progress_file),"file_size":file_stat.st_size,"file_written":True},"timestamp":int(datetime.now().timestamp()*1000)}) + '\n')
+            file_stat = self.progress_file.stat()
+            write_agent_debug_log({"sessionId":"debug-session","runId":"run1","hypothesisId":"C","location":"progress_tracker.py:60","message":"_save() completed","data":{"progress_file":str(self.progress_file),"file_size":file_stat.st_size,"file_written":True},"timestamp":int(datetime.now().timestamp()*1000)})
             # #endregion
         except Exception as e:
             # #region agent log
-            with open('/Users/garcia/Documents/Coding/code4AI-governance/Projects/yc-insight-extractor/.cursor/debug.log', 'a') as f:
-                import json as json_module
-                import traceback
-                f.write(json_module.dumps({"sessionId":"debug-session","runId":"run1","hypothesisId":"C","location":"progress_tracker.py:62","message":"_save() failed","data":{"progress_file":str(self.progress_file),"error":str(e),"error_type":type(e).__name__,"traceback":traceback.format_exc()},"timestamp":int(datetime.now().timestamp()*1000)}) + '\n')
+            write_agent_debug_log({"sessionId":"debug-session","runId":"run1","hypothesisId":"C","location":"progress_tracker.py:62","message":"_save() failed","data":{"progress_file":str(self.progress_file),"error":str(e),"error_type":type(e).__name__,"traceback":traceback.format_exc()},"timestamp":int(datetime.now().timestamp()*1000)})
             # #endregion
             raise
     
@@ -116,12 +109,7 @@ class ProgressTracker:
             error: Optional error message
         """
         # #region agent log
-        try:
-            with open('/Users/garcia/Documents/Coding/code4AI-governance/Projects/yc-insight-extractor/.cursor/debug.log', 'a') as f:
-                import json as json_module
-                f.write(json_module.dumps({"sessionId":"debug-session","runId":"run1","hypothesisId":"D","location":"progress_tracker.py:85","message":"update_stage() called","data":{"video_id":video_id,"stage":stage,"message":message,"progress_file":str(self.progress_file)},"timestamp":int(datetime.now().timestamp()*1000)}) + '\n')
-        except:
-            pass
+        write_agent_debug_log({"sessionId":"debug-session","runId":"run1","hypothesisId":"D","location":"progress_tracker.py:85","message":"update_stage() called","data":{"video_id":video_id,"stage":stage,"message":message,"progress_file":str(self.progress_file)},"timestamp":int(datetime.now().timestamp()*1000)})
         # #endregion
         if video_id not in self._progress['videos']:
             self._progress['videos'][video_id] = {
@@ -161,21 +149,11 @@ class ProgressTracker:
         self._progress['current_video'] = video_id
         self._progress['last_updated'] = datetime.now().isoformat()
         # #region agent log
-        try:
-            with open('/Users/garcia/Documents/Coding/code4AI-governance/Projects/yc-insight-extractor/.cursor/debug.log', 'a') as f:
-                import json as json_module
-                f.write(json_module.dumps({"sessionId":"debug-session","runId":"run1","hypothesisId":"D","location":"progress_tracker.py:127","message":"About to call _save() from update_stage","data":{"video_id":video_id,"stage":stage,"progress_file":str(self.progress_file)},"timestamp":int(datetime.now().timestamp()*1000)}) + '\n')
-        except:
-            pass
+        write_agent_debug_log({"sessionId":"debug-session","runId":"run1","hypothesisId":"D","location":"progress_tracker.py:127","message":"About to call _save() from update_stage","data":{"video_id":video_id,"stage":stage,"progress_file":str(self.progress_file)},"timestamp":int(datetime.now().timestamp()*1000)})
         # #endregion
         self._save()
         # #region agent log
-        try:
-            with open('/Users/garcia/Documents/Coding/code4AI-governance/Projects/yc-insight-extractor/.cursor/debug.log', 'a') as f:
-                import json as json_module
-                f.write(json_module.dumps({"sessionId":"debug-session","runId":"run1","hypothesisId":"D","location":"progress_tracker.py:130","message":"_save() completed in update_stage","data":{"video_id":video_id,"stage":stage,"file_exists":self.progress_file.exists()},"timestamp":int(datetime.now().timestamp()*1000)}) + '\n')
-        except:
-            pass
+        write_agent_debug_log({"sessionId":"debug-session","runId":"run1","hypothesisId":"D","location":"progress_tracker.py:130","message":"_save() completed in update_stage","data":{"video_id":video_id,"stage":stage,"file_exists":self.progress_file.exists()},"timestamp":int(datetime.now().timestamp()*1000)})
         # #endregion
     
     def update_transcription_progress(self, video_id: str, current_chunk: int, total_chunks: int):

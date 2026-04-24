@@ -1,12 +1,31 @@
 """
-Configuration management for YC Insight Extractor
+Configuration management for Sermon Insight Extractor
 Centralizes all configuration settings and paths
 """
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Optional
+from typing import Optional, Any, Dict
+import json
 import os
 from dotenv import load_dotenv
+
+
+def write_agent_debug_log(record: Dict[str, Any], *, flush: bool = False) -> None:
+    """
+    Append one NDJSON line to <project_root>/.cursor/debug.log.
+    Used for agent/diagnostic tracing; must never break the app or pipeline.
+    """
+    try:
+        root = Path(__file__).resolve().parent.parent
+        path = root / ".cursor" / "debug.log"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with open(path, "a", encoding="utf-8") as f:
+            f.write(json.dumps(record, ensure_ascii=False) + "\n")
+            if flush:
+                f.flush()
+                os.fsync(f.fileno())
+    except Exception:
+        pass
 
 _dotenv_loaded = False
 
@@ -53,6 +72,7 @@ class PathsConfig:
     insights_dir: Path
     metadata_dir: Path
     video_ids_path: Path
+    sermon_display_titles_path: Path
     
     def __post_init__(self):
         """Create directories if they don't exist"""
@@ -64,6 +84,7 @@ class PathsConfig:
             self.chunk_transcripts_dir,
             self.insights_dir,
             self.metadata_dir,
+            self.sermon_display_titles_path.parent,
         ]:
             path.mkdir(parents=True, exist_ok=True)
 
@@ -126,7 +147,7 @@ class Config:
         """
         if project_root is None:
             # Auto-detect project root (2 levels up from src/config.py)
-            # src/config.py -> src/ -> yc-insight-extractor/
+            # src/config.py -> src/ -> sermon-insight-extractor/
             project_root = Path(__file__).parent.parent
         
         project_root = Path(project_root)
@@ -142,6 +163,7 @@ class Config:
             insights_dir=project_root / "src" / "transcript" / "data" / "insights",
             metadata_dir=project_root / "src" / "scraper" / "data" / "metadata",
             video_ids_path=project_root / "src" / "scraper" / "data" / "video_ids.json",
+            sermon_display_titles_path=project_root / "data" / "sermon_display_titles.json",
         )
         
         return cls(

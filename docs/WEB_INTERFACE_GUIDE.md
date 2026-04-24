@@ -23,7 +23,7 @@ flask run
 ```
 
 ### 3. Open in Browser
-Navigate to: `http://localhost:5012`
+Navigate to: `http://localhost:5020`
 
 ## Features Overview
 
@@ -131,7 +131,7 @@ Returns search results:
 ### Changing Port
 Edit `app.py`:
 ```python
-app.run(debug=True, host='0.0.0.0', port=8080)  # Change 5012 to 8080
+app.run(debug=True, host='0.0.0.0', port=8080)  # Change 5020 to 8080
 ```
 
 ### Changing Theme
@@ -161,9 +161,9 @@ def your_function():
 
 ### "Port already in use"
 - Change port in `app.py` or `run_server.py`
-- Or kill the process using port 5012:
+- Or kill the process using port 5020:
   ```bash
-  lsof -ti:5012 | xargs kill
+  lsof -ti:5020 | xargs kill
   ```
 
 ## Production Deployment
@@ -171,7 +171,7 @@ def your_function():
 ### Using Gunicorn
 ```bash
 pip install gunicorn
-gunicorn -w 4 -b 0.0.0.0:5012 src.web.app:app
+gunicorn -w 4 -b 0.0.0.0:5020 src.web.app:app
 ```
 
 ### Using Docker
@@ -181,7 +181,7 @@ WORKDIR /app
 COPY requirements.txt .
 RUN pip install -r requirements.txt
 COPY . .
-CMD ["gunicorn", "-w", "4", "-b", "0.0.0.0:5012", "src.web.app:app"]
+CMD ["gunicorn", "-w", "4", "-b", "0.0.0.0:5020", "src.web.app:app"]
 ```
 
 ### Environment Variables

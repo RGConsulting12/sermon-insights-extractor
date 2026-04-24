@@ -12,12 +12,12 @@ sys.path.insert(0, str(PROJECT_ROOT))
 from src.web.app import app
 
 if __name__ == '__main__':
-    print("🚀 Starting YC Insight Extractor Web Interface")
+    print("🚀 Starting Sermon Insight Extractor Web Interface")
     print("=" * 60)
     print(f"📁 Project root: {PROJECT_ROOT}")
-    print(f"🌐 Server: http://localhost:5012")
+    print(f"🌐 Server: http://localhost:5020")
     print("=" * 60)
     print("Press Ctrl+C to stop")
     print()
     
-    app.run(debug=True, host='0.0.0.0', port=5012)
+    app.run(debug=True, host='0.0.0.0', port=5020)

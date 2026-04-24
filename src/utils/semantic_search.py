@@ -3,6 +3,7 @@ Semantic search module for transcript-based RAG search
 Uses OpenAI embeddings to enable semantic search across video transcripts
 """
 import os
+import time
 import json
 import numpy as np
 import sys
@@ -10,7 +11,7 @@ import traceback
 from pathlib import Path
 from typing import List, Dict, Tuple, Optional
 from openai import OpenAI
-from src.config import load_dotenv_chain
+from src.config import load_dotenv_chain, write_agent_debug_log
 
 load_dotenv_chain()
 
@@ -18,7 +19,6 @@ load_dotenv_chain()
 def _debug_log(hypothesis_id: str, location: str, message: str, data: dict):
     """Helper to write debug logs with memory info - FLUSH IMMEDIATELY for crash debugging"""
     try:
-        import time as time_module
         import psutil
         process = psutil.Process()
         mem_info = process.memory_info()
@@ -28,24 +28,16 @@ def _debug_log(hypothesis_id: str, location: str, message: str, data: dict):
         data['memory_rss_mb'] = 'psutil not installed'
     except Exception as e:
         data['memory_rss_mb'] = f'error: {e}'
-    
-    try:
-        import time as time_module
-        log_path = '/Users/garcia/Documents/Coding/code4AI-governance/Projects/yc-insight-extractor/.cursor/debug.log'
-        with open(log_path, 'a') as f:
-            f.write(json.dumps({
-                "sessionId": "debug-session",
-                "runId": "embedding-test-v2",
-                "hypothesisId": hypothesis_id,
-                "location": location,
-                "message": message,
-                "data": data,
-                "timestamp": int(time_module.time() * 1000)
-            }) + '\n')
-            f.flush()  # Force flush to Python buffer
-            os.fsync(f.fileno())  # Force OS to write to disk
-    except Exception as e:
-        print(f"Debug log error: {e}")
+
+    write_agent_debug_log({
+        "sessionId": "debug-session",
+        "runId": "embedding-test-v2",
+        "hypothesisId": hypothesis_id,
+        "location": location,
+        "message": message,
+        "data": data,
+        "timestamp": int(time.time() * 1000)
+    }, flush=True)
 # #endregion
 
 # Initialize OpenAI client
@@ -60,10 +52,25 @@ CHUNK_SIZE = 1000  # characters per chunk
 CHUNK_OVERLAP = 200  # overlap between chunks
 
 
+def embedded_video_ids(cache: Dict[str, List[Dict]]) -> set:
+    """Video IDs that have at least one stored embedding vector (non-empty index)."""
+    return {
+        vid
+        for vid, rows in cache.items()
+        if isinstance(rows, list) and len(rows) > 0
+    }
+
+
 class SemanticSearch:
     """Semantic search using OpenAI embeddings"""
     
-    def __init__(self, project_root: Path, embeddings_file: Optional[Path] = None, transcripts_dir: Optional[Path] = None):
+    def __init__(
+        self,
+        project_root: Path,
+        embeddings_file: Optional[Path] = None,
+        transcripts_dir: Optional[Path] = None,
+        transcript_fallback_dirs: Optional[List[Path]] = None,
+    ):
         self.project_root = project_root
         # Use provided transcripts_dir or default to standard location
         if transcripts_dir:
@@ -74,6 +81,16 @@ class SemanticSearch:
         # Ensure transcripts_dir is an absolute path
         if not self.transcripts_dir.is_absolute():
             self.transcripts_dir = self.transcripts_dir.resolve()
+
+        fallback: List[Path] = []
+        for d in transcript_fallback_dirs or []:
+            if not d:
+                continue
+            p = Path(d).resolve()
+            if p not in fallback and p != self.transcripts_dir:
+                fallback.append(p)
+        self._transcript_fallback_dirs = fallback
+
         self.embeddings_file = embeddings_file or (project_root / "data" / "embeddings.json")
         self.embeddings_file.parent.mkdir(parents=True, exist_ok=True)
         self.embeddings_cache: Dict[str, List[Dict]] = {}
@@ -97,15 +114,58 @@ class SemanticSearch:
         
         self._load_embeddings()
     
+    def _resolve_transcript_path(self, video_id: str) -> Optional[Path]:
+        """First matching transcript file: primary dir, then fallback dirs (e.g. legacy transcripts/)."""
+        for base in (self.transcripts_dir, *self._transcript_fallback_dirs):
+            candidate = base / f"{video_id}.txt"
+            if candidate.is_file():
+                return candidate
+        return None
+
+    def _transcript_index_pairs(self) -> List[Tuple[str, Path]]:
+        """(video_id, path) for each transcript; primary directory wins over fallbacks."""
+        seen = set()
+        pairs: List[Tuple[str, Path]] = []
+        for base in (self.transcripts_dir, *self._transcript_fallback_dirs):
+            if not base.exists():
+                continue
+            for p in sorted(base.glob("*.txt")):
+                vid = p.stem
+                if vid not in seen:
+                    seen.add(vid)
+                    pairs.append((vid, p))
+        return pairs
+
     def _load_embeddings(self):
         """Load embeddings from cache file"""
         if self.embeddings_file.exists():
             try:
                 with open(self.embeddings_file, 'r', encoding='utf-8') as f:
-                    self.embeddings_cache = json.load(f)
+                    raw = json.load(f)
+                if not isinstance(raw, dict):
+                    self.embeddings_cache = {}
+                else:
+                    self.embeddings_cache = raw
+                # Drop empty or invalid entries (previously we could save [] on API failure)
+                pruned = {
+                    k: v
+                    for k, v in self.embeddings_cache.items()
+                    if isinstance(v, list) and len(v) > 0
+                }
+                if set(pruned.keys()) != set(self.embeddings_cache.keys()):
+                    self.embeddings_cache = pruned
+                    self._save_embeddings()
             except Exception as e:
                 print(f"⚠️  Error loading embeddings cache: {e}")
                 self.embeddings_cache = {}
+    
+    def remove_video_embeddings(self, video_id: str) -> bool:
+        """Remove all cached embedding chunks for a video and persist. Returns True if a key was removed."""
+        if video_id not in self.embeddings_cache:
+            return False
+        del self.embeddings_cache[video_id]
+        self._save_embeddings()
+        return True
     
     def _save_embeddings(self):
         """Save embeddings to cache file"""
@@ -282,26 +342,32 @@ class SemanticSearch:
             return 0.0
         return dot_product / (norm1 * norm2)
     
-    def generate_embeddings_for_video(self, video_id: str, force_regenerate: bool = False) -> bool:
+    def generate_embeddings_for_video(
+        self,
+        video_id: str,
+        force_regenerate: bool = False,
+        transcript_path: Optional[Path] = None,
+    ) -> bool:
         """
         Generate embeddings for a video's transcript
         Returns: True if successful, False otherwise
         """
-        transcript_path = self.transcripts_dir / f"{video_id}.txt"
+        resolved_path = transcript_path or self._resolve_transcript_path(video_id)
         
         # #region agent log
         _debug_log("H1", "semantic_search.py:generate_embeddings_for_video", "Function called", {
             "video_id": video_id,
-            "transcript_path": str(transcript_path),
+            "transcript_path": str(resolved_path) if resolved_path else None,
             "transcripts_dir": str(self.transcripts_dir),
-            "transcript_exists": transcript_path.exists(),
+            "transcript_exists": bool(resolved_path and resolved_path.is_file()),
             "force_regenerate": force_regenerate,
             "cache_size": len(self.embeddings_cache)
         })
         # #endregion
         
-        if not transcript_path.exists():
-            print(f"⚠️  Transcript not found: {transcript_path}")
+        if not resolved_path or not resolved_path.is_file():
+            primary = self.transcripts_dir / f"{video_id}.txt"
+            print(f"⚠️  Transcript not found for {video_id} (looked under {self.transcripts_dir} and fallbacks)")
             # #region agent log
             dir_listing = []
             if self.transcripts_dir.exists():
@@ -311,7 +377,7 @@ class SemanticSearch:
                     dir_listing = [f"Error: {e}"]
             _debug_log("H1", "semantic_search.py:generate_embeddings_for_video", "Transcript NOT FOUND", {
                 "video_id": video_id,
-                "transcript_path": str(transcript_path),
+                "transcript_path": str(primary),
                 "transcripts_dir_exists": self.transcripts_dir.exists(),
                 "transcripts_dir_listing": dir_listing
             })
@@ -319,7 +385,12 @@ class SemanticSearch:
             return False
         
         # Check if embeddings already exist
-        if not force_regenerate and video_id in self.embeddings_cache:
+        existing = self.embeddings_cache.get(video_id)
+        if (
+            not force_regenerate
+            and isinstance(existing, list)
+            and len(existing) > 0
+        ):
             print(f"✓ Embeddings already exist for {video_id}")
             return True
         
@@ -327,7 +398,7 @@ class SemanticSearch:
         
         # Read transcript
         try:
-            with open(transcript_path, 'r', encoding='utf-8') as f:
+            with open(resolved_path, 'r', encoding='utf-8') as f:
                 transcript = f.read()
             
             # #region agent log
@@ -430,6 +501,14 @@ class SemanticSearch:
         
         print(f"  ✓ Generated {len(video_embeddings)} embeddings")
         
+        if len(chunks) > 0 and len(video_embeddings) == 0:
+            print(
+                "⚠️  All embedding API calls failed for this video. "
+                "Check OPENAI_API_KEY, account billing, and network. "
+                "See errors above from OpenAI."
+            )
+            return False
+        
         # #region agent log
         # Estimate memory usage
         total_embedding_floats = sum(len(e.get('embedding', [])) for e in video_embeddings)
@@ -472,16 +551,24 @@ class SemanticSearch:
         """Generate embeddings for all transcripts"""
         results = {}
         
-        if not self.transcripts_dir.exists():
-            print(f"⚠️  Transcripts directory not found: {self.transcripts_dir}")
+        pairs = self._transcript_index_pairs()
+        if not pairs:
+            print(
+                f"⚠️  No transcript .txt files found under {self.transcripts_dir}"
+                + (
+                    " or fallback dirs"
+                    if self._transcript_fallback_dirs
+                    else ""
+                )
+            )
             return results
         
-        transcript_files = list(self.transcripts_dir.glob("*.txt"))
-        print(f"📚 Found {len(transcript_files)} transcripts")
+        print(f"📚 Found {len(pairs)} transcripts")
         
-        for transcript_file in transcript_files:
-            video_id = transcript_file.stem
-            results[video_id] = self.generate_embeddings_for_video(video_id, force_regenerate)
+        for vid, path in pairs:
+            results[vid] = self.generate_embeddings_for_video(
+                vid, force_regenerate, transcript_path=path
+            )
         
         return results
     
@@ -534,26 +621,14 @@ class SemanticSearch:
         Returns: Dict with 'answer' (LLM-generated answer) and 'sources' (retrieved chunks)
         """
         # #region agent log
-        try:
-            import json as json_module
-            import time as time_module
-            with open('/Users/garcia/Documents/Coding/code4AI-governance/Projects/yc-insight-extractor/.cursor/debug.log', 'a') as f:
-                f.write(json_module.dumps({"sessionId":"debug-session","runId":"run1","hypothesisId":"RAG1","location":"semantic_search.py:332","message":"search_with_context() called","data":{"query":query,"top_k":top_k,"video_ids":video_ids,"embeddings_cache_size":len(self.embeddings_cache)},"timestamp":int(time_module.time()*1000)}) + '\n')
-        except:
-            pass
+        write_agent_debug_log({"sessionId":"debug-session","runId":"run1","hypothesisId":"RAG1","location":"semantic_search.py:332","message":"search_with_context() called","data":{"query":query,"top_k":top_k,"video_ids":video_ids,"embeddings_cache_size":len(self.embeddings_cache)},"timestamp":int(time.time()*1000)})
         # #endregion
         
         # Step 1: Retrieve top-k chunks using embeddings
         search_results = self.search(query, top_k=top_k * 3, video_ids=video_ids)  # Get more for deduplication
         
         # #region agent log
-        try:
-            import json as json_module
-            import time as time_module
-            with open('/Users/garcia/Documents/Coding/code4AI-governance/Projects/yc-insight-extractor/.cursor/debug.log', 'a') as f:
-                f.write(json_module.dumps({"sessionId":"debug-session","runId":"run1","hypothesisId":"RAG2","location":"semantic_search.py:345","message":"Top-k retrieval completed","data":{"query":query,"results_count":len(search_results),"top_k":top_k},"timestamp":int(time_module.time()*1000)}) + '\n')
-        except:
-            pass
+        write_agent_debug_log({"sessionId":"debug-session","runId":"run1","hypothesisId":"RAG2","location":"semantic_search.py:345","message":"Top-k retrieval completed","data":{"query":query,"results_count":len(search_results),"top_k":top_k},"timestamp":int(time.time()*1000)})
         # #endregion
         
         if not search_results:
@@ -604,13 +679,7 @@ Instructions:
 Answer:"""
         
         # #region agent log
-        try:
-            import json as json_module
-            import time as time_module
-            with open('/Users/garcia/Documents/Coding/code4AI-governance/Projects/yc-insight-extractor/.cursor/debug.log', 'a') as f:
-                f.write(json_module.dumps({"sessionId":"debug-session","runId":"run1","hypothesisId":"RAG3","location":"semantic_search.py:385","message":"About to call LLM for answer generation","data":{"query":query,"context_chunks_count":len(context_chunks),"prompt_length":len(rag_prompt)},"timestamp":int(time_module.time()*1000)}) + '\n')
-        except:
-            pass
+        write_agent_debug_log({"sessionId":"debug-session","runId":"run1","hypothesisId":"RAG3","location":"semantic_search.py:385","message":"About to call LLM for answer generation","data":{"query":query,"context_chunks_count":len(context_chunks),"prompt_length":len(rag_prompt)},"timestamp":int(time.time()*1000)})
         # #endregion
         
         # Use OpenAI by default, but support Anthropic if configured
@@ -653,13 +722,7 @@ Answer:"""
                 answer = response.choices[0].message.content.strip()
             
             # #region agent log
-            try:
-                import json as json_module
-                import time as time_module
-                with open('/Users/garcia/Documents/Coding/code4AI-governance/Projects/yc-insight-extractor/.cursor/debug.log', 'a') as f:
-                    f.write(json_module.dumps({"sessionId":"debug-session","runId":"run1","hypothesisId":"RAG4","location":"semantic_search.py:402","message":"LLM answer generated","data":{"query":query,"answer_length":len(answer),"sources_count":len(final_results)},"timestamp":int(time_module.time()*1000)}) + '\n')
-            except:
-                pass
+            write_agent_debug_log({"sessionId":"debug-session","runId":"run1","hypothesisId":"RAG4","location":"semantic_search.py:402","message":"LLM answer generated","data":{"query":query,"answer_length":len(answer),"sources_count":len(final_results)},"timestamp":int(time.time()*1000)})
             # #endregion
             
             return {
@@ -668,13 +731,7 @@ Answer:"""
             }
         except Exception as e:
             # #region agent log
-            try:
-                import json as json_module
-                import time as time_module
-                with open('/Users/garcia/Documents/Coding/code4AI-governance/Projects/yc-insight-extractor/.cursor/debug.log', 'a') as f:
-                    f.write(json_module.dumps({"sessionId":"debug-session","runId":"run1","hypothesisId":"RAG5","location":"semantic_search.py:415","message":"LLM call failed","data":{"query":query,"error":str(e)},"timestamp":int(time_module.time()*1000)}) + '\n')
-            except:
-                pass
+            write_agent_debug_log({"sessionId":"debug-session","runId":"run1","hypothesisId":"RAG5","location":"semantic_search.py:415","message":"LLM call failed","data":{"query":query,"error":str(e)},"timestamp":int(time.time()*1000)})
             # #endregion
             # Fallback: return raw results if LLM call fails
             return {

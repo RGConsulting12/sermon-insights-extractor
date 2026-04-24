@@ -1,3 +1,7 @@
+# Node
+node_modules/
+frontend/node_modules/
+
 # Python
 __pycache__/
 *.py[cod]
@@ -6,7 +10,7 @@ __pycache__/
 .Python
 build/
 develop-eggs/
-dist/
+# dist/  — see "Build outputs" (avoid shadowing; most dist/ folders are build artifacts)
 downloads/
 eggs/
 .eggs/
@@ -29,12 +33,17 @@ ENV/
 env.bak/
 venv.bak/
 
-# Environment variables
+# Environment and secrets (never commit)
 .env
-.env.local
-.env.development.local
-.env.test.local
-.env.production.local
+.env.*
+!.env.example
+.envrc
+*.pem
+*.p12
+id_rsa
+id_ed25519
+*service-account*.json
+credentials.json
 
 # IDE
 .vscode/
@@ -43,16 +52,30 @@ venv.bak/
 *.swo
 *~
 
+# Cursor / local agent logs
+.cursor/
+
 # OS
 .DS_Store
-.DS_Store?
 ._*
 .Spotlight-V100
-.Trashes
-ehthumbs.db
 Thumbs.db
 
-# Audio and video files (large files)
+# Test / coverage
+.coverage
+htmlcov/
+.pytest_cache/
+.tox/
+coverage.xml
+.mypy_cache/
+.dmypy.json
+dmypy.json
+
+# Build outputs
+frontend/dist/
+dist/
+
+# Audio and video (large, downloaded or generated)
 *.mp3
 *.mp4
 *.wav
@@ -65,29 +88,30 @@ Thumbs.db
 *.mkv
 *.wmv
 
-# Data files (transcripts, insights, etc.)
-/data/*.json
-data/audio/
-data/audio_chunks/
-data/raw_transcripts/
-data/insights/
-src/transcript/data/audio/
-src/transcript/data/audio_chunks/
-src/transcript/data/chunk_transcripts/
-src/transcript/data/raw_transcripts/
-src/transcript/data/insights/
+# --- Project data at repo root (embeddings, costs, overrides, etc.) ---
+# Track empty data/ only via .gitkeep
+/data/*
+!/data/.gitkeep
+
+# Per-pipeline working tree
+src/transcript/data/
+src/scraper/data/metadata/
+
+# Embeddings & large JSON anywhere
+**/embeddings.json
+**/*_embeddings*.json
 
 # Logs
 *.log
 logs/
 
-# Temporary files
+# Temporary
 *.tmp
 *.temp
 temp/
 tmp/
 
-# Jupyter Notebook
+# Jupyter
 .ipynb_checkpoints
 
 # pyenv
@@ -103,22 +127,15 @@ __pypackages__/
 celerybeat-schedule
 celerybeat.pid
 
-# SageMath parsed files
-*.sage.py
+# mkdocs
+/site
 
-# Spyder project settings
+# Rope
+.ropeproject
+
+# Spyder
 .spyderproject
 .spyproject
 
-# Rope project settings
-.ropeproject
-
-# mkdocs documentation
-/site
-
-# mypy
-.mypy_cache/
-.dmypy.json
-dmypy.json
-.DS_Store
-**/.DS_Store
+# Sage
+*.sage.py

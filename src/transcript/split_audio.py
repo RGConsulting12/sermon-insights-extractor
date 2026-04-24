@@ -92,7 +92,7 @@ def create_chunk_metadata(video_id, chunk_path, chunk_index, start_time, end_tim
         "start_time_formatted": f"{int(start_time//60):02d}:{int(start_time%60):02d}",
         "end_time_formatted": f"{int(end_time//60):02d}:{int(end_time%60):02d}",
         "created_at": datetime.now().isoformat(),
-        "processing_pipeline": "yc-insight-extractor"
+        "processing_pipeline": "sermon-insight-extractor"
     }
     
     if chapter_info:
@@ -216,10 +216,12 @@ def process_audio_file(audio_file):
 
     if chapters:
         print("📘 Chapters found. Splitting by chapters.")
-        return split_by_chapters(audio_file, chapters, video_id, output_dir)
+        chunk_paths, _ = split_by_chapters(audio_file, chapters, video_id, output_dir)
+        return chunk_paths
     else:
         print("⚠️ No chapters found. Splitting by fixed length.")
-        return split_by_length(audio_file, video_id, output_dir)
+        chunk_paths, _ = split_by_length(audio_file, video_id, output_dir)
+        return chunk_paths
 
 
 def split_audio_file(audio_path, output_dir=None):
@@ -249,10 +251,12 @@ def split_audio_file(audio_path, output_dir=None):
 
     if chapters:
         print("📘 Chapters found. Splitting by chapters.")
-        return split_by_chapters(str(audio_path), chapters, video_id, str(output_dir))
+        chunk_paths, _ = split_by_chapters(str(audio_path), chapters, video_id, str(output_dir))
+        return chunk_paths
     else:
         print("⚠️ No chapters found. Splitting by fixed length.")
-        return split_by_length(str(audio_path), video_id, str(output_dir))
+        chunk_paths, _ = split_by_length(str(audio_path), video_id, str(output_dir))
+        return chunk_paths
 
 
 if __name__ == "__main__":

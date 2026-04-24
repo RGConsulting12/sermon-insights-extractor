@@ -144,7 +144,7 @@ Extract structured insights with:
 ### Import Errors
 If you get import errors, make sure you're running from the project root:
 ```bash
-cd /path/to/yc-insight-extractor
+cd /path/to/sermon-insight-extractor
 python -m src.transcript.pipeline
 ```
 

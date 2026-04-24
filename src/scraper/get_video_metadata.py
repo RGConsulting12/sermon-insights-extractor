@@ -8,17 +8,18 @@ from pathlib import Path
 _ROOT = Path(__file__).resolve().parent.parent.parent
 if str(_ROOT) not in sys.path:
     sys.path.insert(0, str(_ROOT))
-from src.config import load_dotenv_chain
+from src.config import load_dotenv_chain, get_config
 
 load_dotenv_chain()
 GOOGLE_API_KEY = os.getenv("GOOGLE_API_KEY")
 assert GOOGLE_API_KEY, "❌ GOOGLE_API_KEY not found in .env"
 
-# === Paths ===
-VIDEO_IDS_PATH = "data/video_ids.json"
-METADATA_DIR = "data/metadata"
-ALL_METADATA_PATH = os.path.join(METADATA_DIR, "all_metadata.json")
-os.makedirs(METADATA_DIR, exist_ok=True)
+# === Paths (same as web app / pipeline: src/scraper/data/metadata) ===
+_cfg = get_config(_ROOT)
+METADATA_DIR = _cfg.paths.metadata_dir
+METADATA_DIR.mkdir(parents=True, exist_ok=True)
+VIDEO_IDS_PATH = _cfg.paths.video_ids_path
+ALL_METADATA_PATH = METADATA_DIR / "all_metadata.json"
 
 # === Fetch metadata for a single video ===
 def fetch_video_metadata(video_id):
@@ -78,7 +79,7 @@ def main():
             title = metadata.get("snippet", {}).get("title", "Unknown Title")
             print(f"🎬 Title: {title}")
 
-            with open(os.path.join(METADATA_DIR, f"{vid}.json"), "w", encoding="utf-8") as f_out:
+            with open(METADATA_DIR / f"{vid}.json", "w", encoding="utf-8") as f_out:
                 json.dump(metadata, f_out, indent=2, ensure_ascii=False)
 
             all_metadata.append(metadata)

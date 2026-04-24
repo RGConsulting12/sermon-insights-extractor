@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}{{ video_data.metadata.title }} - YC Insight Extractor{% endblock %}
+{% block title %}{{ video_data.metadata.title }} - Sermon Insight Extractor{% endblock %}
 
 {% block content %}
 <div class="space-y-6">
@@ -117,6 +117,24 @@
         </div>
     </div>
     {% endif %}
+
+    <!-- Local artifact management -->
+    <div class="bg-white rounded-lg shadow p-6 border-l-4 border-red-200">
+        <h2 class="text-xl font-semibold text-red-800 mb-2">Data on disk</h2>
+        <p class="text-sm text-gray-600 mb-3">Remove downloaded or generated files for this video. This cannot be undone. Deleting the insights file or a full remove returns you to the dashboard.</p>
+        <div id="delete-artifact-message" class="text-sm min-h-6 text-gray-700 mb-2" aria-live="polite"></div>
+        {% set row = delete_row %}
+        {% set video_id = row.video_id %}
+        {% set has_audio = row.has_audio %}
+        {% set has_chunks = row.has_chunks %}
+        {% set has_chunk_transcripts = row.has_chunk_transcripts %}
+        {% set has_transcript = row.has_transcript %}
+        {% set has_insights = row.has_insights %}
+        {% set has_metadata = row.has_metadata %}
+        {% set has_embeddings = row.has_embeddings %}
+        {% set row_source = row.row_source %}
+        {% include 'partials/artifact_delete_hx.html' %}
+    </div>
 </div>
 
 <script>

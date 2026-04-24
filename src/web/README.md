@@ -1,6 +1,6 @@
-# YC Insight Extractor Web Interface
+# Sermon Insight Extractor Web Interface
 
-A beautiful, interactive web interface built with Flask and HTMX to visualize all insights, videos, and statistics from the YC Insight Extractor pipeline.
+A beautiful, interactive web interface built with Flask and HTMX to visualize all insights, videos, and statistics from the Sermon Insight Extractor pipeline.
 
 ## Features
 
@@ -48,7 +48,7 @@ export FLASK_APP=src/web/app.py
 flask run
 ```
 
-The server will start at `http://localhost:5012`
+The server will start at `http://localhost:5020`
 
 ## Usage
 
@@ -126,14 +126,14 @@ The web interface also exposes JSON API endpoints:
 ### Debug Mode
 The app runs in debug mode by default. To disable:
 ```python
-app.run(debug=False, host='0.0.0.0', port=5012)
+app.run(debug=False, host='0.0.0.0', port=5020)
 ```
 
 ### Production Deployment
 For production, use a WSGI server like Gunicorn:
 ```bash
 pip install gunicorn
-gunicorn -w 4 -b 0.0.0.0:5012 src.web.app:app
+gunicorn -w 4 -b 0.0.0.0:5020 src.web.app:app
 ```
 
 ## Troubleshooting

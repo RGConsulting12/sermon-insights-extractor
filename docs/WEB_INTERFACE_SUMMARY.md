@@ -2,7 +2,7 @@
 
 ## ✅ What Was Created
 
-A complete web interface using Flask and HTMX to visualize all YC Insight Extractor outputs.
+A complete web interface using Flask and HTMX to visualize all Sermon Insight Extractor outputs.
 
 ### Files Created
 
@@ -82,7 +82,7 @@ python src/web/run_server.py
 ```
 
 ### 3. Open Browser
-Navigate to: `http://localhost:5012`
+Navigate to: `http://localhost:5020`
 
 ## 🎯 HTMX Integration
 
@@ -115,7 +115,7 @@ The web interface integrates seamlessly:
 
 1. **Run the server**: `python src/web/run_server.py`
 2. **Process videos** (if not done): `python src/transcript/pipeline.py`
-3. **Browse insights** at `http://localhost:5012`
+3. **Browse insights** at `http://localhost:5020`
 4. **Customize** templates and styles as needed
 
 ## 🎨 Customization
@@ -157,4 +157,4 @@ Edit `src/web/static/css/style.css` or modify Tailwind classes in templates.
 - **Fast**: Lightweight and efficient
 - **Extensible**: Easy to add new features
 
-Enjoy exploring your YC insights! 🎉
+Enjoy exploring your sermon insights! 🎉

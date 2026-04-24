@@ -1,5 +1,5 @@
 """
-Utility modules for YC Insight Extractor
+Utility modules for Sermon Insight Extractor
 """
 from .logger import setup_logger, get_log_file_path, LoggerMixin
 from .cost_tracker import CostTracker, CostEntry

@@ -22,19 +22,24 @@ from pathlib import Path
 from typing import List, Dict, Any
 import re # Added for speaker name extraction
 
-# Debug logging helper (will be removed after fix)
-def _debug_log(location, message, data, hypothesis_id="B"):
-    try:
-        import json as json_module
-        import time as time_module
-        with open('/Users/garcia/Documents/Coding/code4AI-governance/Projects/yc-insight-extractor/.cursor/debug.log', 'a') as f:
-            f.write(json_module.dumps({"sessionId":"debug-session","runId":"run1","hypothesisId":hypothesis_id,"location":location,"message":message,"data":data,"timestamp":int(time_module.time()*1000)}) + '\n')
-    except:
-        pass
-
 # Add the project root to the path
 PROJECT_ROOT = Path(__file__).parent.parent.parent
-sys.path.append(str(PROJECT_ROOT))
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
+
+from src.config import write_agent_debug_log
+
+
+def _debug_log(location, message, data, hypothesis_id="B"):
+    write_agent_debug_log({
+        "sessionId": "debug-session",
+        "runId": "run1",
+        "hypothesisId": hypothesis_id,
+        "location": location,
+        "message": message,
+        "data": data,
+        "timestamp": int(time.time() * 1000),
+    })
 
 # Import local modules
 from download_audio import download_audio, check_yt_dlp
@@ -430,6 +435,17 @@ Duration: {metadata['duration_seconds']} seconds
                 if self.progress_tracker:
                     self.progress_tracker.update_stage(video_id, 'extracting', 'Insights extracted successfully')
                 print("✅ Insights extracted successfully")
+                try:
+                    from src.transcript.extract_sermon_theme import extract_sermon_theme_title
+                    from src.utils.sermon_display_titles import set_llm_theme
+                    theme = extract_sermon_theme_title(full_transcript, video_id)
+                    if theme:
+                        set_llm_theme(video_id, theme)
+                        result["steps"]["sermon_theme"] = theme
+                    else:
+                        result["steps"]["sermon_theme"] = None
+                except Exception as te:
+                    result["steps"]["sermon_theme_error"] = str(te)
             except Exception as e:
                 result["steps"]["insights"] = "failed"
                 result["errors"].append(f"Failed to extract insights: {str(e)}")
@@ -526,19 +542,16 @@ Duration: {metadata['duration_seconds']} seconds
         return summary
 
     def load_video_metadata(self, video_id: str) -> Dict[str, Any]:
-        """Load video metadata from the scraper data"""
-        metadata_path = self.project_root / "src" / "scraper" / "data" / "metadata" / f"{video_id}.json"
-        
-        if metadata_path.exists():
-            try:
-                with open(metadata_path, 'r') as f:
-                    return json.load(f)
-            except Exception as e:
-                print(f"⚠️ Warning: Could not load metadata for {video_id}: {e}")
-                return None
-        else:
-            print(f"⚠️ Warning: No metadata file found for {video_id}")
+        """YouTube #video object from {id}.json or all_metadata.json (same as web app)."""
+        from src.utils.stored_youtube_metadata import get_youtube_metadata_raw
+        raw = get_youtube_metadata_raw(video_id)
+        if not raw:
+            print(
+                f"⚠️ Warning: No stored YouTube metadata for {video_id} "
+                f"(per-file or all_metadata.json)"
+            )
             return None
+        return raw
 
     def create_context_header(self, video_id: str, metadata: Dict[str, Any]) -> str:
         """Create a rich context header for the LLM"""
@@ -587,7 +600,7 @@ Duration: {metadata['duration_seconds']} seconds
         title = metadata.get("title", "")
         description = metadata.get("description", "")
         
-        # Common patterns in YC video titles
+        # Common patterns in source video titles
         patterns = [
             r"\| ([^|]+)$",  # "Title | Speaker Name"
             r"by ([^|]+)$",  # "Title by Speaker Name"
@@ -629,15 +642,9 @@ Duration: {metadata['duration_seconds']} seconds
 def main():
     """Main function to run the pipeline"""
     import argparse
-    import json as json_module
-    import time as time_module
-    
+
     # #region agent log
-    try:
-        with open('/Users/garcia/Documents/Coding/code4AI-governance/Projects/yc-insight-extractor/.cursor/debug.log', 'a') as f:
-            f.write(json_module.dumps({"sessionId":"debug-session","runId":"run1","hypothesisId":"B","location":"pipeline.py:544","message":"Pipeline main() started","data":{"sys_argv":sys.argv},"timestamp":int(time_module.time()*1000)}) + '\n')
-    except:
-        pass
+    write_agent_debug_log({"sessionId":"debug-session","runId":"run1","hypothesisId":"B","location":"pipeline.py:544","message":"Pipeline main() started","data":{"sys_argv":sys.argv},"timestamp":int(time.time()*1000)})
     # #endregion
     
     parser = argparse.ArgumentParser(description="YouTube Video Processing Pipeline")
@@ -665,11 +672,7 @@ def main():
         if video_ids_from_unknown:
             args.video_ids = video_ids_from_unknown
     # #region agent log
-    try:
-        with open('/Users/garcia/Documents/Coding/code4AI-governance/Projects/yc-insight-extractor/.cursor/debug.log', 'a') as f:
-            f.write(json_module.dumps({"sessionId":"debug-session","runId":"run1","hypothesisId":"B","location":"pipeline.py:555","message":"Arguments parsed","data":{"progress_file":args.progress_file,"video_ids_count":len(args.video_ids) if args.video_ids else 0,"force_redownload":args.force_redownload},"timestamp":int(time_module.time()*1000)}) + '\n')
-    except:
-        pass
+    write_agent_debug_log({"sessionId":"debug-session","runId":"run1","hypothesisId":"B","location":"pipeline.py:555","message":"Arguments parsed","data":{"progress_file":args.progress_file,"video_ids_count":len(args.video_ids) if args.video_ids else 0,"force_redownload":args.force_redownload},"timestamp":int(time.time()*1000)})
     # #endregion
     
     # Initialize progress tracker if progress file provided

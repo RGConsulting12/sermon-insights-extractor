@@ -1,0 +1,82 @@
+{# Per-video delete actions. Expects: video_id, row_source ('repository'|'video'), and has_* flags. #}
+<div class="text-xs text-red-800 border-t border-red-100 pt-2 mt-2 space-y-1" data-artifact-delete>
+    <p class="font-semibold text-red-900">Delete data (cannot undo)</p>
+    {% if has_audio %}
+    <button type="button"
+        class="block w-full text-left text-red-700 hover:underline"
+        hx-post="/api/video/{{ video_id }}/delete"
+        hx-vals='{"target": "audio", "source": "{{ row_source }}"}'
+        hx-confirm="Remove the downloaded MP3 for this video?"
+        hx-target="{% if row_source == 'repository' %}closest tr{% else %}#delete-artifact-message{% endif %}"
+        hx-swap="{% if row_source == 'repository' %}outerHTML{% else %}innerHTML{% endif %}"
+    >🗑 Audio (MP3)</button>
+    {% endif %}
+    {% if has_chunks %}
+    <button type="button"
+        class="block w-full text-left text-red-700 hover:underline"
+        hx-post="/api/video/{{ video_id }}/delete"
+        hx-vals='{"target": "chunks", "source": "{{ row_source }}"}'
+        hx-confirm="Delete all split audio chunk files for this video?"
+        hx-target="{% if row_source == 'repository' %}closest tr{% else %}#delete-artifact-message{% endif %}"
+        hx-swap="{% if row_source == 'repository' %}outerHTML{% else %}innerHTML{% endif %}"
+    >🗑 Audio chunks</button>
+    {% endif %}
+    {% if has_chunk_transcripts %}
+    <button type="button"
+        class="block w-full text-left text-red-700 hover:underline"
+        hx-post="/api/video/{{ video_id }}/delete"
+        hx-vals='{"target": "chunk_transcripts", "source": "{{ row_source }}"}'
+        hx-confirm="Delete per-chunk transcript text files (folder under chunk_transcripts)?"
+        hx-target="{% if row_source == 'repository' %}closest tr{% else %}#delete-artifact-message{% endif %}"
+        hx-swap="{% if row_source == 'repository' %}outerHTML{% else %}innerHTML{% endif %}"
+    >🗑 Chunk transcript files</button>
+    {% endif %}
+    {% if has_transcript %}
+    <button type="button"
+        class="block w-full text-left text-red-700 hover:underline"
+        hx-post="/api/video/{{ video_id }}/delete"
+        hx-vals='{"target": "transcript", "source": "{{ row_source }}"}'
+        hx-confirm="Delete the assembled full transcript .txt for this video?"
+        hx-target="{% if row_source == 'repository' %}closest tr{% else %}#delete-artifact-message{% endif %}"
+        hx-swap="{% if row_source == 'repository' %}outerHTML{% else %}innerHTML{% endif %}"
+    >🗑 Full transcript</button>
+    {% endif %}
+    {% if has_insights %}
+    <button type="button"
+        class="block w-full text-left text-red-700 hover:underline"
+        hx-post="/api/video/{{ video_id }}/delete"
+        hx-vals='{"target": "insights", "source": "{{ row_source }}"}'
+        hx-confirm="Delete the insights JSON (summary, insights, nuggets) for this video? This page will be removed from the list."
+        hx-target="{% if row_source == 'repository' %}closest tr{% else %}#delete-artifact-message{% endif %}"
+        hx-swap="{% if row_source == 'repository' %}outerHTML{% else %}innerHTML{% endif %}"
+    >🗑 Insights file</button>
+    {% endif %}
+    {% if has_metadata %}
+    <button type="button"
+        class="block w-full text-left text-red-700 hover:underline"
+        hx-post="/api/video/{{ video_id }}/delete"
+        hx-vals='{"target": "metadata", "source": "{{ row_source }}"}'
+        hx-confirm="Delete cached YouTube metadata JSON for this video?"
+        hx-target="{% if row_source == 'repository' %}closest tr{% else %}#delete-artifact-message{% endif %}"
+        hx-swap="{% if row_source == 'repository' %}outerHTML{% else %}innerHTML{% endif %}"
+    >🗑 Metadata (YouTube cache)</button>
+    {% endif %}
+    {% if has_embeddings %}
+    <button type="button"
+        class="block w-full text-left text-red-700 hover:underline"
+        hx-post="/api/video/{{ video_id }}/delete"
+        hx-vals='{"target": "embeddings", "source": "{{ row_source }}"}'
+        hx-confirm="Remove this video from the semantic search / embeddings index?"
+        hx-target="{% if row_source == 'repository' %}closest tr{% else %}#delete-artifact-message{% endif %}"
+        hx-swap="{% if row_source == 'repository' %}outerHTML{% else %}innerHTML{% endif %}"
+    >🗑 Embeddings (search index)</button>
+    {% endif %}
+    <button type="button"
+        class="block w-full text-left font-semibold text-red-800 hover:underline"
+        hx-post="/api/video/{{ video_id }}/delete"
+        hx-vals='{"target": "full", "source": "{{ row_source }}"}'
+        hx-confirm="DELETE EVERYTHING for this video: audio, chunks, transcripts, insights, metadata, embeddings, and remove it from the video list, progress, and cost log. Continue?"
+        hx-target="{% if row_source == 'repository' %}closest tr{% else %}#delete-artifact-message{% endif %}"
+        hx-swap="{% if row_source == 'repository' %}outerHTML{% else %}innerHTML{% endif %}"
+    >⛔ Delete entire video (all artifacts)</button>
+</div>

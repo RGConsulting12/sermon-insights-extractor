@@ -1,5 +1,5 @@
 """
-Web interface for YC Insight Extractor
+Web interface for Sermon Insight Extractor
 """
 from .app import app
 
